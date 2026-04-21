@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CanhDevOS - Hệ Điều Hành AI Thế Hệ Mới</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --brand-primary: #6366f1;
+            --brand-secondary: #06b6d4;
+            --glass-bg: rgba(255, 255, 255, 0.5);
+            --glass-border: rgba(255, 255, 255, 0.7);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #fcfdfe;
+            color: #0f172a;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        .glass-morphism {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.05);
+        }
+
+        .glass-card-elevated {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.03);
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .text-gradient {
+            background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 50%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% auto;
+            animation: gradient-pan 4s linear infinite;
+        }
+
+        @keyframes gradient-pan {
+            from { background-position: 0% center; }
+            to { background-position: 200% center; }
+        }
+
+        .floating-blob {
+            position: fixed;
+            width: 50vw;
+            height: 50vw;
+            border-radius: 50%;
+            filter: blur(120px);
+            z-index: -1;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .blob-blue { top: -10%; left: -10%; background: #c7d2fe; animation: float-slow 30s infinite alternate; }
+        .blob-cyan { bottom: -10%; right: -10%; background: #a5f3fc; animation: float-slow 25s infinite alternate-reverse; }
+
+        @keyframes float-slow {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            100% { transform: translate(100px, 50px) rotate(10deg); }
+        }
+
+        #chat-interface {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 200;
+            display: none;
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(40px);
+            opacity: 0;
+            transform: scale(1.05);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        #chat-interface.active {
+            display: flex;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .history-sidebar {
+            width: 300px;
+            border-right: 1px solid rgba(0,0,0,0.05);
+            background: rgba(255,255,255,0.3);
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .history-sidebar { position: absolute; left: -300px; z-index: 50; height: 100%; }
+            .history-sidebar.open { left: 0; }
+        }
+
+        .session-item {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: 1px solid transparent;
+            margin-bottom: 8px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .session-item:hover { background: rgba(255,255,255,0.5); }
+        .session-item.active {
+            background: white;
+            border-color: #f1f5f9;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            color: #4f46e5;
+        }
+
+        .chat-bubble-ai {
+            background: white;
+            border: 1px solid #f1f5f9;
+            border-top-left-radius: 4px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        }
+
+        .chat-bubble-user {
+            background: #1e293b;
+            color: white;
+            border-top-right-radius: 4px;
+        }
+
+        .doc-section { display: none; animation: fade-up 0.5s ease-out; }
+        @keyframes fade-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+    <div class="floating-blob blob-blue"></div>
+    <div class="floating-blob blob-cyan"></div>
+
+    <nav class="fixed top-0 w-full z-[100] px-6 py-5">
+        <div class="max-w-7xl mx-auto">
+            <div class="glass-morphism rounded-3xl px-8 py-3 flex justify-between items-center border-white/20">
+                <div class="flex items-center space-x-3 group cursor-pointer" onclick="window.scrollTo(0,0)">
+                    <div class="w-11 h-11 bg-slate-900 rounded-2xl flex items-center justify-center shadow-2xl transition-transform group-hover:rotate-12">
+                        <i class="fas fa-microchip text-white text-xl"></i>
+                    </div>
+                    <span class="text-2xl font-black tracking-tighter text-slate-800">CanhDev<span class="text-indigo-600">OS</span></span>
+                </div>
+                <div class="hidden md:flex space-x-10 text-sm font-bold text-slate-500">
+                    <a href="#features" class="hover:text-indigo-600 transition-colors">Năng lực</a>
+                    <a href="#docs" class="hover:text-indigo-600 transition-colors">Tài liệu</a>
+                    <a href="#roadmap" class="hover:text-indigo-600 transition-colors">Lộ trình</a>
+                </div>
+                <button onclick="window.toggleChat()" class="bg-indigo-600 text-white px-7 py-2.5 rounded-2xl text-sm font-bold shadow-lg hover:bg-slate-900 hover:-translate-y-0.5 transition-all">
+                    Bắt đầu chat với AI
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main id="main-content">
+        <section id="home" class="pt-48 pb-20 px-6">
+            <div class="max-w-6xl mx-auto text-center">
+                <div class="inline-flex items-center space-x-2 px-5 py-2 glass-morphism rounded-full text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 mb-10">
+                    <i class="fas fa-shield-halved"></i>
+                    <span>Hệ điều hành trí tuệ nhân tạo</span>
+                </div>
+                <h1 class="text-7xl md:text-[100px] font-black mb-8 leading-[0.95] tracking-tighter text-slate-900">
+                    Tương lai của <br>
+                    <span class="text-gradient">Năng suất.</span>
+                </h1>
+                <p class="text-slate-500 text-xl md:text-2xl mb-14 max-w-3xl mx-auto font-medium leading-relaxed">
+                    CanhDevOS là hệ điều hành thế hệ mới tích hợp sâu AI đa phương thức, giúp bạn giải quyết mọi tác vụ từ lập trình đến sáng tạo.
+                </p>
+                <div class="flex flex-col sm:flex-row justify-center gap-6">
+                    <button onclick="window.toggleChat()" class="bg-indigo-600 text-white px-12 py-5 rounded-[2rem] font-extrabold text-lg shadow-2xl shadow-indigo-200 hover:scale-105 active:scale-95 transition-all">
+                        Khởi chạy Terminal
+                    </button>
+                    <a href="#docs" class="glass-morphism px-12 py-5 rounded-[2rem] font-extrabold text-slate-700 text-lg hover:bg-white/80 transition-all flex items-center justify-center">
+                        Tài liệu hệ thống
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section id="docs" class="py-24 px-6 bg-slate-50/50">
+            <div class="max-w-5xl mx-auto">
+                <div class="text-center mb-16">
+                    <h2 class="text-4xl font-black text-slate-900 tracking-tight">Tài liệu Kỹ thuật</h2>
+                    <p class="text-slate-400 mt-2">Mọi thứ bạn cần để làm chủ CanhDevOS</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                    <div class="md:col-span-1 space-y-2">
+                        <button onclick="window.showDoc('arch')" id="btn-arch" class="w-full text-left px-4 py-3 rounded-xl font-bold text-sm bg-indigo-600 text-white shadow-lg transition-all">1. Kiến trúc Lõi</button>
+                        <button onclick="window.showDoc('api')" id="btn-api" class="w-full text-left px-4 py-3 rounded-xl font-bold text-sm text-slate-500 hover:bg-white transition-all">2. Tích hợp API</button>
+                        <button onclick="window.showDoc('sec')" id="btn-sec" class="w-full text-left px-4 py-3 rounded-xl font-bold text-sm text-slate-500 hover:bg-white transition-all">3. Bảo mật</button>
+                    </div>
+                    <div class="md:col-span-3 glass-card-elevated p-10 rounded-[2.5rem] min-h-[400px]">
+                        <div id="doc-arch" class="doc-section block">
+                            <h4 class="text-2xl font-black mb-6">CanhDevOS Kernel v2.0</h4>
+                            <p class="text-slate-600 leading-relaxed mb-4">Hệ điều hành được xây dựng trên nền tảng kiến trúc Micro-service, sử dụng mô hình Gemini 1.5 làm bộ não xử lý trung tâm.</p>
+                            <ul class="space-y-3 text-slate-600 text-sm font-medium">
+                                <li><i class="fas fa-check-circle text-indigo-500 mr-2"></i> Xử lý song song đa luồng AI.</li>
+                                <li><i class="fas fa-check-circle text-indigo-500 mr-2"></i> Bộ nhớ đệm thông minh Context-Cache.</li>
+                                <li><i class="fas fa-check-circle text-indigo-500 mr-2"></i> Tối ưu hóa phản hồi thời gian thực.</li>
+                            </ul>
+                        </div>
+                        <div id="doc-api" class="doc-section">
+                            <h4 class="text-2xl font-black mb-6">Kết nối Đa nền tảng</h4>
+                            <p class="text-slate-600 leading-relaxed">CanhDevOS hỗ trợ các cổng kết nối API chuẩn Restful, cho phép các ứng dụng bên thứ ba truy cập vào năng lực tính toán của hệ thống một cách an toàn thông qua Bearer Tokens.</p>
+                        </div>
+                        <div id="doc-sec" class="doc-section">
+                            <h4 class="text-2xl font-black mb-6">Bảo mật & Quyền riêng tư</h4>
+                            <p class="text-slate-600 leading-relaxed">Mọi dữ liệu được mã hóa đầu cuối (E2EE). Chúng tôi không lưu trữ các dữ liệu nhạy cảm của người dùng trên máy chủ trung tâm.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="chat-interface" class="flex-col items-center justify-center p-4 md:p-6">
+        <div class="w-full max-w-6xl glass-card-elevated rounded-[2.5rem] md:rounded-[3.5rem] overflow-hidden flex flex-col h-[90vh] shadow-2xl relative">
+            
+            <!-- Header -->
+            <div class="bg-white/80 backdrop-blur-md p-4 md:p-6 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <button onclick="window.toggleChat()" class="w-10 h-10 rounded-2xl bg-slate-100 flex items-center justify-center hover:bg-rose-50 hover:text-rose-600 transition-all">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">CanhDevOS v2.1</span>
+                        <span class="text-sm font-bold text-slate-800">Terminal Interface</span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                    <span class="text-[10px] font-black text-slate-500 uppercase">System Ready</span>
+                </div>
+            </div>
+            
+            <div class="flex flex-1 overflow-hidden">
+                <aside id="sidebar" class="history-sidebar overflow-y-auto">
+                    <div class="p-6">
+                        <button id="new-chat-btn" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold text-sm shadow-xl shadow-indigo-100 hover:translate-y-[-2px] transition-all">
+                            <i class="fas fa-plus mr-2"></i> Cuộc hội thoại mới
+                        </button>
+                    </div>
+                    <div class="px-6 mb-2">
+                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gần đây</span>
+                    </div>
+                    <div id="sessions-list" class="flex-1 px-4 overflow-y-auto pb-6">
+                        <!-- Items injected by JS -->
+                    </div>
+                </aside>
+
+                <div class="flex-1 flex flex-col relative bg-slate-50/20">
+                    <!-- Messages Viewport -->
+                    <div class="flex-1 p-6 md:p-10 overflow-y-auto space-y-8" id="chat-viewport">
+                        <!-- Welcome Message -->
+                        <div class="flex items-start gap-5">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg flex-shrink-0">
+                                <i class="fas fa-sparkles text-sm"></i>
+                            </div>
+                            <div class="chat-bubble-ai p-5 rounded-3xl text-sm max-w-[85%] leading-relaxed">
+                                Xin chào! Tôi là **CanhDevOS AI**. Tôi có thể hỗ trợ bạn lập trình, phân tích dữ liệu, hình ảnh và nhiều hơn thế. Hãy bắt đầu bằng cách nhập câu hỏi của bạn!
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Input Area -->
+                    <div class="p-6 md:p-8 bg-white/80 backdrop-blur-xl border-t border-slate-100">
+                        <!-- Attachment Preview -->
+                        <div id="attachment-preview" class="hidden mb-4 p-4 glass-morphism rounded-2xl flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div id="preview-thumbnail" class="w-12 h-12 rounded-lg bg-indigo-100 flex items-center justify-center overflow-hidden"></div>
+                                <span id="preview-filename" class="text-xs font-bold text-slate-700">file.pdf</span>
+                            </div>
+                            <button onclick="window.clearAttachment()" class="text-slate-400 hover:text-rose-500"><i class="fas fa-times"></i></button>
+                        </div>
+
+                        <div class="relative flex items-center gap-4">
+                            <input type="file" id="file-input" class="hidden" onchange="window.handleFileSelection(event)">
+                            <button onclick="document.getElementById('file-input').click()" class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-paperclip text-lg"></i>
+                            </button>
+                            <input type="text" id="terminal-input" placeholder="Nhập lệnh hoặc yêu cầu..." class="flex-1 bg-white border border-slate-200 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all">
+                            <button id="execute-btn" class="w-14 h-14 rounded-2xl bg-slate-900 text-white shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management using LocalStorage ---
+        const OS_STORAGE_KEY = 'canhdev_os_data';
+        
+        let state = {
+            sessions: [],
+            currentSessionId: null
+        };
+
+        function saveState() {
+            localStorage.setItem(OS_STORAGE_KEY, JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem(OS_STORAGE_KEY);
+            if (saved) {
+                state = JSON.parse(saved);
+            }
+            if (state.sessions.length === 0) {
+                createNewSession();
+            } else if (!state.currentSessionId) {
+                state.currentSessionId = state.sessions[0].id;
+            }
+            renderSessions();
+            renderMessages();
+        }
+
+        function createNewSession() {
+            const id = 'session_' + Date.now();
+            state.sessions.unshift({
+                id: id,
+                title: 'Hội thoại mới',
+                messages: []
+            });
+            state.currentSessionId = id;
+            saveState();
+            renderSessions();
+            renderMessages();
+        }
+
+        function deleteSession(id, e) {
+            e.stopPropagation();
+            state.sessions = state.sessions.filter(s => s.id !== id);
+            if (state.currentSessionId === id) {
+                state.currentSessionId = state.sessions.length > 0 ? state.sessions[0].id : null;
+                if (!state.currentSessionId) createNewSession();
+            }
+            saveState();
+            renderSessions();
+            renderMessages();
+        }
+
+        function selectSession(id) {
+            state.currentSessionId = id;
+            saveState();
+            renderSessions();
+            renderMessages();
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.remove('open');
+            }
+        }
+
+        // --- UI Rendering ---
+        function renderSessions() {
+            const list = document.getElementById('sessions-list');
+            list.innerHTML = '';
+            state.sessions.forEach(s => {
+                const div = document.createElement('div');
+                div.className = `session-item ${s.id === state.currentSessionId ? 'active' : ''}`;
+                div.onclick = () => selectSession(s.id);
+                div.innerHTML = `
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <i class="fas fa-message opacity-50 text-xs"></i>
+                        <span class="text-xs font-bold truncate">${s.title}</span>
+                    </div>
+                    <button onclick="deleteSession('${s.id}', event)" class="p-1 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all">
+                        <i class="fas fa-trash-alt text-[10px]"></i>
+                    </button>
+                `;
+                div.classList.add('group');
+                list.appendChild(div);
+            });
+        }
+
+        function renderMessages() {
+            const viewport = document.getElementById('chat-viewport');
+            const session = state.sessions.find(s => s.id === state.currentSessionId);
+            viewport.innerHTML = '';
+            
+            // Add initial welcome if empty
+            if (session.messages.length === 0) {
+                appendMessageUI('bot', 'Chào mừng bạn quay lại! Tôi là **CanhDevOS AI**. Bạn muốn tôi giúp gì hôm nay?');
+            } else {
+                session.messages.forEach(m => {
+                    appendMessageUI(m.role, m.text, m.attachment);
+                });
+            }
+            viewport.scrollTop = viewport.scrollHeight;
+        }
+
+        function appendMessageUI(role, text, attach) {
+            const viewport = document.getElementById('chat-viewport');
+            const div = document.createElement('div');
+            div.className = role === 'user' ? 'flex flex-col items-end gap-2' : 'flex items-start gap-5';
+            
+            let html = '';
+            if (role === 'bot') {
+                html += `<div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg flex-shrink-0"><i class="fas fa-sparkles text-sm"></i></div>`;
+            }
+            
+            let contentHtml = `<div class="${role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'} p-5 rounded-3xl text-sm max-w-[85%] leading-relaxed shadow-sm">`;
+            
+            if (attach?.preview && attach.type.startsWith('image/')) {
+                contentHtml += `<img src="${attach.preview}" class="max-w-full rounded-xl mb-3 border border-white/20">`;
+            } else if (attach) {
+                contentHtml += `<div class="bg-indigo-500/10 p-3 rounded-xl mb-3 flex items-center gap-3 border border-indigo-500/20"><i class="fas fa-file-code"></i><span class="text-xs font-bold">${attach.name}</span></div>`;
+            }
+            
+            // Basic markdown-like replacement for bolding and line breaks
+            const formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+            contentHtml += `<div class="message-text">${formattedText}</div></div>`;
+            
+            html += contentHtml;
+            div.innerHTML = html;
+            viewport.appendChild(div);
+            viewport.scrollTop = viewport.scrollHeight;
+        }
+
+        // --- AI API Integration ---
+        async function askAI(prompt, attachment) {
+            const apiKey = ""; // Canvas provides this automatically
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const parts = [{ text: prompt }];
+            if (attachment && attachment.type.startsWith('image/')) {
+                parts.push({
+                    inlineData: {
+                        mimeType: attachment.type,
+                        data: attachment.base64
+                    }
+                });
+            }
+
+            const payload = {
+                contents: [{ parts: parts }],
+                systemInstruction: {
+                    parts: [{ text: "Bạn là CanhDevOS AI, một hệ điều hành trí tuệ nhân tạo cực kỳ thông minh, chuyên nghiệp và lịch sự. Hãy trả lời bằng tiếng Việt. Nếu người dùng tải ảnh lên, hãy phân tích kỹ ảnh đó." }]
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                return data.candidates[0].content.parts[0].text;
+            } catch (err) {
+                console.error(err);
+                return "Hệ thống gặp sự cố kết nối. Vui lòng thử lại sau giây lát.";
+            }
+        }
+
+        // --- Global Functions ---
+        window.toggleChat = () => {
+            const el = document.getElementById('chat-interface');
+            const isActive = el.classList.toggle('active');
+            el.style.display = isActive ? 'flex' : 'none';
+            document.body.style.overflow = isActive ? 'hidden' : 'auto';
+            if (isActive) {
+                setTimeout(() => el.style.opacity = '1', 10);
+                loadState();
+            }
+        };
+
+        window.showDoc = (id) => {
+            document.querySelectorAll('.doc-section').forEach(s => s.style.display = 'none');
+            document.querySelectorAll('#docs button').forEach(b => b.className = "w-full text-left px-4 py-3 rounded-xl font-bold text-sm text-slate-500 hover:bg-white transition-all");
+            
+            document.getElementById('doc-' + id).style.display = 'block';
+            document.getElementById('btn-' + id).className = "w-full text-left px-4 py-3 rounded-xl font-bold text-sm bg-indigo-600 text-white shadow-lg transition-all";
+        };
+
+        window.currentAttachment = null;
+        window.handleFileSelection = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                window.currentAttachment = {
+                    name: file.name,
+                    type: file.type,
+                    base64: ev.target.result.split(',')[1],
+                    preview: ev.target.result
+                };
+                document.getElementById('attachment-preview').classList.remove('hidden');
+                document.getElementById('preview-filename').textContent = file.name;
+                const thumb = document.getElementById('preview-thumbnail');
+                thumb.innerHTML = file.type.startsWith('image/') ? `<img src="${ev.target.result}" class="w-full h-full object-cover">` : `<i class="fas fa-file-code text-indigo-400"></i>`;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.clearAttachment = () => {
+            window.currentAttachment = null;
+            document.getElementById('attachment-preview').classList.add('hidden');
+            document.getElementById('file-input').value = '';
+        };
+
+        async function handleExecution() {
+            const input = document.getElementById('terminal-input');
+            const val = input.value.trim();
+            if (!val && !window.currentAttachment) return;
+
+            const session = state.sessions.find(s => s.id === state.currentSessionId);
+            
+            // Update Title if it's the first message
+            if (session.messages.length === 0) {
+                session.title = val ? (val.substring(0, 20) + '...') : "Phân tích tệp";
+            }
+
+            // 1. Save and Render User Message
+            const userMsg = { role: 'user', text: val || "Phân tích dữ liệu", attachment: window.currentAttachment, time: Date.now() };
+            session.messages.push(userMsg);
+            input.value = '';
+            const att = window.currentAttachment;
+            window.clearAttachment();
+            saveState();
+            renderMessages();
+            renderSessions();
+
+            // 2. Loading State UI
+            const loadingId = 'loading_' + Date.now();
+            const viewport = document.getElementById('chat-viewport');
+            const loadDiv = document.createElement('div');
+            loadDiv.id = loadingId;
+            loadDiv.className = 'flex items-start gap-5';
+            loadDiv.innerHTML = `<div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg flex-shrink-0"><i class="fas fa-sparkles text-sm animate-spin"></i></div><div class="chat-bubble-ai p-5 rounded-3xl text-sm italic text-slate-400">CanhDevOS đang xử lý...</div>`;
+            viewport.appendChild(loadDiv);
+            viewport.scrollTop = viewport.scrollHeight;
+
+            // 3. Call API
+            const aiResponse = await askAI(val || "Phân tích tệp đính kèm này giúp tôi", att);
+            
+            // 4. Save and Render AI Message
+            loadDiv.remove();
+            const botMsg = { role: 'bot', text: aiResponse, time: Date.now() };
+            session.messages.push(botMsg);
+            saveState();
+            renderMessages();
+        }
+
+        // --- Init Event Listeners ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            
+            const execBtn = document.getElementById('execute-btn');
+            const termInput = document.getElementById('terminal-input');
+            const newBtn = document.getElementById('new-chat-btn');
+
+            if (execBtn) execBtn.onclick = handleExecution;
+            if (newBtn) newBtn.onclick = createNewSession;
+            if (termInput) {
+                termInput.onkeypress = (e) => {
+                    if (e.key === 'Enter') handleExecution();
+                };
+            }
+        });
+    </script>
+
+</body>
+</html>
